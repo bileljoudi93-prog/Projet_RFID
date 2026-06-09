@@ -1,0 +1,7 @@
+﻿"DateHeure";"Action";"UID";"Statut";"Detail"
+"2026-06-09 07:39:49";"DEMARRAGE";"-";"OK";"Orchestrateur lance sur COM7"
+"2026-06-09 07:39:55";"BOOT_EXTERNE";"E7:33:68:53";"EXECUTE";"C:\ProjetRFID\actions\action-boot-externe.ps1"
+"2026-06-09 07:40:52";"ARRET";"-";"OK";"Orchestrateur arrete"
+"2026-06-09 07:41:51";"DEMARRAGE";"-";"OK";"Orchestrateur lance sur COM7"
+"2026-06-09 07:41:58";"BOOT_EXTERNE";"E7:33:68:53";"EXECUTE";"C:\ProjetRFID\actions\action-boot-externe.ps1"
+"2026-06-09 07:42:52";"ARRET";"-";"OK";"Orchestrateur arrete"

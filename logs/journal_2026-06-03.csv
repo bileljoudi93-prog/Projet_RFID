@@ -1,0 +1,3 @@
+﻿"DateHeure";"Action";"UID";"Statut";"Detail"
+"2026-06-03 14:14:30";"DEMARRAGE";"-";"OK";"Orchestrateur lance sur COM7"
+"2026-06-03 14:14:33";"INVENTAIRE";"CF:73:1A:10";"EXECUTE";"C:\ProjetRFID\actions\action-inventaire.ps1"

@@ -1,0 +1,12 @@
+﻿"DateHeure";"Action";"UID";"Statut";"Detail"
+"2026-05-21 09:16:42";"DEMARRAGE";"-";"OK";"Orchestrateur lance sur COM7"
+"2026-05-21 09:17:14";"INVENTAIRE";"CF:73:1A:10";"EXECUTE";"C:\ProjetRFID\actions\action-inventaire.ps1"
+"2026-05-21 09:17:46";"DIAGNOSTIC";"A6:1B:D1:5F";"EXECUTE";"C:\ProjetRFID\actions\action-diagnostic.ps1"
+"2026-05-21 09:18:01";"VERROU";"3C:87:70:6E";"EXECUTE";"C:\ProjetRFID\actions\action-verrou.ps1"
+"2026-05-21 09:20:05";"DIAGNOSTIC";"A6:1B:D1:5F";"EXECUTE";"C:\ProjetRFID\actions\action-diagnostic.ps1"
+"2026-05-21 09:21:23";"BOOT_EXTERNE";"E7:33:68:53";"EXECUTE";"C:\ProjetRFID\actions\action-boot-externe.ps1"
+"2026-05-21 09:32:25";"INVENTAIRE";"CF:73:1A:10";"EXECUTE";"C:\ProjetRFID\actions\action-inventaire.ps1"
+"2026-05-21 09:32:39";"VERROU";"3C:87:70:6E";"EXECUTE";"C:\ProjetRFID\actions\action-verrou.ps1"
+"2026-05-21 09:49:48";"SYSTEME";"-";"INFO";"SYS:WIFI_CONNECTING|SSID:TP-Link_epreuve_E5_1"
+"2026-05-21 09:49:51";"SYSTEME";"-";"INFO";"SYS:WIFI_OK|IP:192.168.0.103"
+"2026-05-21 09:49:53";"SYSTEME";"-";"INFO";"SYS:READY"
