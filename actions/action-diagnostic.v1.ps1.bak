@@ -1,0 +1,146 @@
+<#
+.SYNOPSIS
+    Action DIAGNOSTIC - Génère un rapport de santé du système.
+
+.DESCRIPTION
+    Collecte les informations vitales du poste :
+      - Identité de la machine
+      - État du processeur, RAM, disques
+      - Services critiques en cours d'exécution
+      - Dernières mises à jour Windows
+      - Uptime (temps depuis le dernier démarrage)
+
+    Le rapport est sauvegardé en texte horodaté et ouvert dans le bloc-notes.
+
+.NOTES
+    Projet : Station de maintenance RFID - BTS CIEL E5
+    Action : DIAGNOSTIC
+#>
+
+param(
+    [string]$DossierRapports = "C:\ProjetRFID\rapports"
+)
+
+# Crée le dossier de rapports s'il n'existe pas
+if (-not (Test-Path $DossierRapports)) {
+    New-Item -ItemType Directory -Path $DossierRapports -Force | Out-Null
+}
+
+$horodatage   = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
+$cheminRapport = Join-Path $DossierRapports "diagnostic_$horodatage.txt"
+
+# ==================== Collecte des informations ====================
+
+$rapport = @()
+$rapport += "============================================================"
+$rapport += "  RAPPORT DE DIAGNOSTIC SYSTEME"
+$rapport += "  Genere le : $(Get-Date -Format 'dddd dd MMMM yyyy a HH:mm:ss')"
+$rapport += "============================================================"
+$rapport += ""
+
+# --- Identité de la machine ---
+$rapport += "--- IDENTITE DE LA MACHINE ---"
+$infoOS = Get-CimInstance Win32_OperatingSystem
+$infoCS = Get-CimInstance Win32_ComputerSystem
+
+$rapport += "Nom du poste     : $($env:COMPUTERNAME)"
+$rapport += "Utilisateur      : $($env:USERNAME)"
+$rapport += "Domaine          : $($infoCS.Domain)"
+$rapport += "Systeme          : $($infoOS.Caption)"
+$rapport += "Version          : $($infoOS.Version)"
+$rapport += "Architecture     : $($infoOS.OSArchitecture)"
+$rapport += ""
+
+# --- Uptime ---
+$rapport += "--- TEMPS D'ACTIVITE ---"
+$dernierBoot = $infoOS.LastBootUpTime
+$uptime = (Get-Date) - $dernierBoot
+$rapport += "Dernier demarrage : $($dernierBoot.ToString('dd/MM/yyyy HH:mm:ss'))"
+$rapport += "Uptime           : $($uptime.Days) jour(s), $($uptime.Hours)h $($uptime.Minutes)min"
+$rapport += ""
+
+# --- Processeur ---
+$rapport += "--- PROCESSEUR ---"
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+$rapport += "Modele           : $($cpu.Name.Trim())"
+$rapport += "Coeurs physiques : $($cpu.NumberOfCores)"
+$rapport += "Coeurs logiques  : $($cpu.NumberOfLogicalProcessors)"
+$rapport += "Frequence (MHz)  : $($cpu.MaxClockSpeed)"
+$rapport += "Charge actuelle  : $($cpu.LoadPercentage) %"
+$rapport += ""
+
+# --- Mémoire vive ---
+$rapport += "--- MEMOIRE VIVE ---"
+$ramTotaleGo  = [math]::Round($infoCS.TotalPhysicalMemory / 1GB, 2)
+$ramLibreGo   = [math]::Round($infoOS.FreePhysicalMemory / 1MB, 2)
+$ramUtiliseeGo = [math]::Round($ramTotaleGo - $ramLibreGo, 2)
+$ramPourcent  = [math]::Round(($ramUtiliseeGo / $ramTotaleGo) * 100, 1)
+$rapport += "Totale           : $ramTotaleGo Go"
+$rapport += "Utilisee         : $ramUtiliseeGo Go ($ramPourcent %)"
+$rapport += "Libre            : $ramLibreGo Go"
+$rapport += ""
+
+# --- Disques ---
+$rapport += "--- DISQUES ---"
+Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Object {
+    $tailleGo  = [math]::Round($_.Size / 1GB, 2)
+    $libreGo   = [math]::Round($_.FreeSpace / 1GB, 2)
+    $occupeGo  = [math]::Round($tailleGo - $libreGo, 2)
+    $pourcent  = if ($tailleGo -gt 0) { [math]::Round(($occupeGo / $tailleGo) * 100, 1) } else { 0 }
+    $rapport += "Lecteur $($_.DeviceID)  : $tailleGo Go total | $libreGo Go libre | $occupeGo Go utilise ($pourcent %)"
+}
+$rapport += ""
+
+# --- Services critiques ---
+$rapport += "--- SERVICES CRITIQUES ---"
+$servicesAVerifier = @(
+    @{Nom='WinDefend';    Libelle='Windows Defender'},
+    @{Nom='wuauserv';     Libelle='Windows Update'},
+    @{Nom='BFE';          Libelle='Base Filtering Engine (Pare-feu)'},
+    @{Nom='Dhcp';         Libelle='Client DHCP'},
+    @{Nom='Dnscache';     Libelle='Client DNS'}
+)
+foreach ($svc in $servicesAVerifier) {
+    $etat = Get-Service -Name $svc.Nom -ErrorAction SilentlyContinue
+    if ($null -ne $etat) {
+        $rapport += "$($svc.Libelle.PadRight(35)) : $($etat.Status)"
+    } else {
+        $rapport += "$($svc.Libelle.PadRight(35)) : NON INSTALLE"
+    }
+}
+$rapport += ""
+
+# --- Mises à jour récentes ---
+$rapport += "--- 5 DERNIERES MISES A JOUR ---"
+try {
+    $majs = Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5
+    foreach ($maj in $majs) {
+        $date = if ($maj.InstalledOn) { $maj.InstalledOn.ToString('dd/MM/yyyy') } else { 'date inconnue' }
+        $rapport += "$($maj.HotFixID.PadRight(15)) | $date | $($maj.Description)"
+    }
+} catch {
+    $rapport += "Impossible de recuperer l'historique des mises a jour."
+}
+$rapport += ""
+
+# --- Réseau ---
+$rapport += "--- INTERFACES RESEAU ACTIVES ---"
+Get-NetIPAddress -AddressFamily IPv4 |
+    Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.IPAddress -notmatch '169\.254' } |
+    ForEach-Object {
+        $rapport += "$($_.InterfaceAlias.PadRight(30)) : $($_.IPAddress)"
+    }
+
+$rapport += ""
+$rapport += "============================================================"
+$rapport += "  Fin du rapport"
+$rapport += "============================================================"
+
+# ==================== Sauvegarde et ouverture ====================
+
+$rapport | Out-File -FilePath $cheminRapport -Encoding UTF8
+
+Write-Host "[DIAGNOSTIC] Rapport genere : $cheminRapport" -ForegroundColor Green
+
+# Ouvre le rapport dans le bloc-notes (visible pour le technicien)
+Start-Process notepad.exe -ArgumentList $cheminRapport
